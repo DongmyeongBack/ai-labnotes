@@ -1,0 +1,34 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Note {
+  id        String   @id @default(cuid())
+  title     String
+  content   String
+  noteDate  DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  summary Summary?
+}
+
+model Summary {
+  id         String   @id @default(cuid())
+  noteId     String   @unique
+  note       Note     @relation(fields: [noteId], references: [id], onDelete: Cascade)
+  progress   String
+  difficulty String
+  nextPlan   String
+  createdAt  DateTime @default(now())
+}
