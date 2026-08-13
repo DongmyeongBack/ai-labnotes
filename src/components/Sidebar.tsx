@@ -3,6 +3,12 @@
 import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import Header from "@/components/Header";
+
+interface BreadcrumbItem {
+  label: string;
+  href?: string;
+}
 
 interface SidebarNote {
   id: string;
@@ -37,20 +43,72 @@ export default function Sidebar({
     setMobileOpen(false);
   }
 
-  const activeProjectId = useMemo(() => {
-    const projectMatch = pathname.match(/^\/projects\/([^/]+)/);
-    if (projectMatch) return projectMatch[1];
-    const noteMatch = pathname.match(/^\/notes\/([^/]+)/);
-    if (noteMatch) {
+  const routeInfo = useMemo(() => {
+    const segments = pathname.split("/").filter(Boolean);
+    const home: BreadcrumbItem = { label: "프로젝트 목록", href: "/" };
+
+    if (segments[0] === "projects" && segments[1] === "new") {
+      return {
+        activeProjectId: null as string | null,
+        activeNoteId: null as string | null,
+        breadcrumbItems: [home, { label: "새 프로젝트" }],
+      };
+    }
+
+    if (segments[0] === "projects" && segments[1]) {
+      const projectId = segments[1];
+      const project = projects.find((p) => p.id === projectId);
+      const projectLabel = project?.name ?? "프로젝트";
+
+      if (segments[2] === "notes" && segments[3] === "new") {
+        return {
+          activeProjectId: projectId,
+          activeNoteId: null as string | null,
+          breadcrumbItems: [
+            home,
+            { label: projectLabel, href: `/projects/${projectId}` },
+            { label: "새 노트" },
+          ],
+        };
+      }
+
+      return {
+        activeProjectId: projectId,
+        activeNoteId: null as string | null,
+        breadcrumbItems: [home, { label: projectLabel }],
+      };
+    }
+
+    if (segments[0] === "notes" && segments[1]) {
+      const noteId = segments[1];
       const note = projects
         .flatMap((p) => p.notes.map((n) => ({ ...n, projectId: p.id })))
-        .find((n) => n.id === noteMatch[1]);
-      return note?.projectId ?? null;
+        .find((n) => n.id === noteId);
+      const project = note
+        ? projects.find((p) => p.id === note.projectId)
+        : undefined;
+
+      return {
+        activeProjectId: note?.projectId ?? null,
+        activeNoteId: noteId,
+        breadcrumbItems: [
+          home,
+          ...(project
+            ? [{ label: project.name, href: `/projects/${project.id}` }]
+            : []),
+          { label: note?.title ?? "노트" },
+        ],
+      };
     }
-    return null;
+
+    return {
+      activeProjectId: null as string | null,
+      activeNoteId: null as string | null,
+      breadcrumbItems: [home],
+    };
   }, [pathname, projects]);
 
-  const activeNoteId = pathname.match(/^\/notes\/([^/]+)/)?.[1] ?? null;
+  const { activeProjectId, activeNoteId, breadcrumbItems } = routeInfo;
 
   // Projects the user has explicitly toggled, overriding the default
   // (default: expanded if it's the active project, collapsed otherwise).
@@ -73,27 +131,13 @@ export default function Sidebar({
     setDesktopOpen(false);
   }
 
+  function toggleSidebar() {
+    setMobileOpen((prev) => !prev);
+    setDesktopOpen((prev) => !prev);
+  }
+
   return (
     <>
-      {!mobileOpen && (
-        <button
-          onClick={() => setMobileOpen(true)}
-          className="lg:hidden fixed top-4 left-4 z-40 bg-white border rounded-md px-3 py-1.5 text-sm shadow-sm"
-          aria-label="사이드바 열기"
-        >
-          ☰ 메뉴
-        </button>
-      )}
-      {!desktopOpen && (
-        <button
-          onClick={() => setDesktopOpen(true)}
-          className="hidden lg:block fixed top-4 left-4 z-40 bg-white border rounded-md px-3 py-1.5 text-sm shadow-sm"
-          aria-label="사이드바 열기"
-        >
-          ☰ 메뉴
-        </button>
-      )}
-
       {mobileOpen && (
         <div
           className="lg:hidden fixed inset-0 bg-black/30 z-40"
@@ -208,10 +252,11 @@ export default function Sidebar({
       </aside>
 
       <div
-        className={`flex flex-col min-h-full transition-[margin] duration-200 pt-14 lg:pt-0 ${
+        className={`flex flex-col min-h-full transition-[margin] duration-200 ${
           desktopOpen ? "lg:ml-72" : "lg:ml-0"
         }`}
       >
+        <Header items={breadcrumbItems} onMenuClick={toggleSidebar} />
         {children}
       </div>
     </>
