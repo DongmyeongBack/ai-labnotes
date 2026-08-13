@@ -39,11 +39,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex">
-        <Sidebar projects={projects} />
-        <div className="flex-1 min-w-0 flex flex-col pt-14 lg:pt-0">
-          {children}
-        </div>
+      <body className="min-h-full">
+        <Sidebar projects={projects}>{children}</Sidebar>
       </body>
     </html>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
@@ -16,13 +16,25 @@ interface SidebarProject {
   notes: SidebarNote[];
 }
 
-export default function Sidebar({ projects }: { projects: SidebarProject[] }) {
+export default function Sidebar({
+  projects,
+  children,
+}: {
+  projects: SidebarProject[];
+  children: ReactNode;
+}) {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = useState(false);
+
+  // Sidebar open state is tracked separately per breakpoint: on mobile it
+  // overlays the page and defaults closed, on desktop it reserves space in
+  // the layout and defaults open.
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [desktopOpen, setDesktopOpen] = useState(true);
+
   const [prevPathname, setPrevPathname] = useState(pathname);
   if (pathname !== prevPathname) {
     setPrevPathname(pathname);
-    setIsOpen(false);
+    setMobileOpen(false);
   }
 
   const activeProjectId = useMemo(() => {
@@ -56,35 +68,51 @@ export default function Sidebar({ projects }: { projects: SidebarProject[] }) {
     });
   }
 
+  function closeSidebar() {
+    setMobileOpen(false);
+    setDesktopOpen(false);
+  }
+
   return (
     <>
-      <button
-        onClick={() => setIsOpen(true)}
-        className="lg:hidden fixed top-4 left-4 z-40 bg-white border rounded-md px-3 py-1.5 text-sm shadow-sm"
-        aria-label="사이드바 열기"
-      >
-        ☰ 메뉴
-      </button>
+      {!mobileOpen && (
+        <button
+          onClick={() => setMobileOpen(true)}
+          className="lg:hidden fixed top-4 left-4 z-40 bg-white border rounded-md px-3 py-1.5 text-sm shadow-sm"
+          aria-label="사이드바 열기"
+        >
+          ☰ 메뉴
+        </button>
+      )}
+      {!desktopOpen && (
+        <button
+          onClick={() => setDesktopOpen(true)}
+          className="hidden lg:block fixed top-4 left-4 z-40 bg-white border rounded-md px-3 py-1.5 text-sm shadow-sm"
+          aria-label="사이드바 열기"
+        >
+          ☰ 메뉴
+        </button>
+      )}
 
-      {isOpen && (
+      {mobileOpen && (
         <div
           className="lg:hidden fixed inset-0 bg-black/30 z-40"
-          onClick={() => setIsOpen(false)}
+          onClick={() => setMobileOpen(false)}
         />
       )}
 
       <aside
-        className={`fixed lg:sticky top-0 left-0 h-screen w-72 shrink-0 border-r bg-white z-50 transition-transform lg:translate-x-0 overflow-y-auto ${
-          isOpen ? "translate-x-0" : "-translate-x-full"
-        }`}
+        className={`fixed top-0 left-0 h-screen w-72 shrink-0 border-r bg-white z-50 overflow-y-auto transition-transform duration-200 ${
+          mobileOpen ? "translate-x-0" : "-translate-x-full"
+        } ${desktopOpen ? "lg:translate-x-0" : "lg:-translate-x-full"}`}
       >
         <div className="p-4 border-b flex items-center justify-between">
           <Link href="/" className="font-bold text-lg">
             연구노트
           </Link>
           <button
-            onClick={() => setIsOpen(false)}
-            className="lg:hidden text-gray-400 hover:text-gray-700"
+            onClick={closeSidebar}
+            className="text-gray-400 hover:text-gray-700"
             aria-label="사이드바 닫기"
           >
             ✕
@@ -178,6 +206,14 @@ export default function Sidebar({ projects }: { projects: SidebarProject[] }) {
           </ul>
         </div>
       </aside>
+
+      <div
+        className={`flex flex-col min-h-full transition-[margin] duration-200 pt-14 lg:pt-0 ${
+          desktopOpen ? "lg:ml-72" : "lg:ml-0"
+        }`}
+      >
+        {children}
+      </div>
     </>
   );
 }
