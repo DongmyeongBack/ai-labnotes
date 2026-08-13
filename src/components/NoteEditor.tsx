@@ -11,7 +11,7 @@ function todayDateInputValue() {
   return local.toISOString().slice(0, 10);
 }
 
-export default function NoteEditor() {
+export default function NoteEditor({ projectId }: { projectId: string }) {
   const router = useRouter();
   const [title, setTitle] = useState("");
   const [content, setContent] = useState("");
@@ -30,7 +30,7 @@ export default function NoteEditor() {
       const res = await fetch("/api/notes", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title, content, noteDate }),
+        body: JSON.stringify({ title, content, noteDate, projectId }),
       });
       if (!res.ok) throw new Error("저장에 실패했습니다.");
       const note = await res.json();

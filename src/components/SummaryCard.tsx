@@ -11,11 +11,11 @@ interface Summary {
 }
 
 export default function SummaryCard({
-  noteId,
+  projectId,
   summary,
   isStale,
 }: {
-  noteId: string;
+  projectId: string;
   summary: Summary | null;
   isStale: boolean;
 }) {
@@ -27,7 +27,7 @@ export default function SummaryCard({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/notes/${noteId}/summarize`, {
+      const res = await fetch(`/api/projects/${projectId}/summarize`, {
         method: "POST",
       });
       if (!res.ok) throw new Error("요약 생성에 실패했습니다.");

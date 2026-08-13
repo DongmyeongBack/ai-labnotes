@@ -4,7 +4,6 @@ interface NoteListItem {
   id: string;
   title: string;
   noteDate: Date;
-  summary: { id: string } | null;
 }
 
 export default function NoteList({ notes }: { notes: NoteListItem[] }) {
@@ -26,11 +25,6 @@ export default function NoteList({ notes }: { notes: NoteListItem[] }) {
                 {new Date(note.noteDate).toLocaleDateString("ko-KR")}
               </span>
             </div>
-            {note.summary && (
-              <span className="text-xs text-green-700 bg-green-50 px-2 py-1 rounded-full">
-                요약 완료
-              </span>
-            )}
           </Link>
         </li>
       ))}

@@ -8,7 +8,7 @@ export async function GET(
   const { id } = await params;
   const note = await prisma.note.findUnique({
     where: { id },
-    include: { summary: true },
+    include: { project: { select: { id: true, name: true } } },
   });
 
   if (!note) {
